@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Test İstemcisi</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin-bottom: 10px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .status.connected {
+            background: rgba(76, 175, 80, 0.3);
+            color: #4caf50;
+        }
+
+        .status.disconnected {
+            background: rgba(244, 67, 54, 0.3);
+            color: #f44336;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: #f5f5f5;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .panel h2 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 18px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 100px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #ff9800;
+            color: white;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .messages {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            height: 400px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+
+        .message {
+            margin-bottom: 12px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            background: #f9f9f9;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.system {
+            border-left-color: #2196f3;
+            background: #e3f2fd;
+        }
+
+        .message.error {
+            border-left-color: #f44336;
+            background: #ffebee;
+        }
+
+        .message.success {
+            border-left-color: #4caf50;
+            background: #e8f5e9;
+        }
+
+        .message-header {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #333;
+            font-size: 13px;
+        }
+
+        .message-body {
+            color: #555;
+            font-size: 13px;
+            word-wrap: break-word;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .rooms-list {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .room-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            background: #f9f9f9;
+            border-radius: 6px;
+        }
+
+        .room-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .room-name {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .room-badge {
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔌 WebSocket Test İstemcisi</h1>
+            <div id="status" class="status disconnected">Bağlantı Yok</div>
+        </div>
+
+        <div class="content">
+            <div class="panel">
+                <h2>Bağlantı Kontrolü</h2>
+                <div class="input-group">
+                    <label>WebSocket URL</label>
+                    <input type="text" id="wsUrl" value="ws://localhost:3000" placeholder="ws://localhost:3000">
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-success" id="connectBtn">Bağlan</button>
+                    <button class="btn btn-danger" id="disconnectBtn" disabled>Bağlantıyı Kes</button>
+                    <button class="btn btn-warning" id="pingBtn" disabled>Ping Gönder</button>
+                </div>
+
+                <h2 style="margin-top: 30px;">Room İşlemleri</h2>
+                <div class="input-group">
+                    <label>Room ID</label>
+                    <input type="text" id="roomId" placeholder="room-1" value="room-1">
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-primary" id="joinRoomBtn" disabled>Room'a Katıl</button>
+                    <button class="btn btn-danger" id="leaveRoomBtn" disabled>Room'dan Ayrıl</button>
+                </div>
+
+                <div class="rooms-list" id="roomsList">
+                    <div style="text-align: center; color: #999; padding: 20px;">
+                        Henüz room'a katılmadınız
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Mesaj Gönder</h2>
+                <div class="input-group">
+                    <label>Event</label>
+                    <input type="text" id="eventInput" placeholder="message" value="message">
+                </div>
+                <div class="input-group">
+                    <label>Data (JSON)</label>
+                    <input type="text" id="dataInput" placeholder='{"text": "Merhaba"}' value='{"text": "Merhaba"}'>
+                </div>
+                <div class="input-group">
+                    <label>Room ID (opsiyonel)</label>
+                    <input type="text" id="messageRoomId" placeholder="room-1">
+                </div>
+                <button class="btn btn-primary" id="sendMessageBtn" disabled>Mesaj Gönder</button>
+
+                <h2 style="margin-top: 30px;">Mesajlar</h2>
+                <div class="messages" id="messages"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        const connectedRooms = new Set();
+
+        const wsUrlInput = document.getElementById('wsUrl');
+        const connectBtn = document.getElementById('connectBtn');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+        const pingBtn = document.getElementById('pingBtn');
+        const statusDiv = document.getElementById('status');
+        const roomIdInput = document.getElementById('roomId');
+        const joinRoomBtn = document.getElementById('joinRoomBtn');
+        const leaveRoomBtn = document.getElementById('leaveRoomBtn');
+        const roomsList = document.getElementById('roomsList');
+        const eventInput = document.getElementById('eventInput');
+        const dataInput = document.getElementById('dataInput');
+        const messageRoomIdInput = document.getElementById('messageRoomId');
+        const sendMessageBtn = document.getElementById('sendMessageBtn');
+        const messagesDiv = document.getElementById('messages');
+
+        function updateStatus(connected) {
+            if (connected) {
+                statusDiv.textContent = 'Bağlı';
+                statusDiv.className = 'status connected';
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+                pingBtn.disabled = false;
+                joinRoomBtn.disabled = false;
+                leaveRoomBtn.disabled = false;
+                sendMessageBtn.disabled = false;
+            } else {
+                statusDiv.textContent = 'Bağlantı Yok';
+                statusDiv.className = 'status disconnected';
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+                pingBtn.disabled = true;
+                joinRoomBtn.disabled = true;
+                leaveRoomBtn.disabled = true;
+                sendMessageBtn.disabled = true;
+            }
+        }
+
+        function addMessage(type, header, body) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            const headerDiv = document.createElement('div');
+            headerDiv.className = 'message-header';
+            headerDiv.textContent = header;
+            
+            const bodyDiv = document.createElement('div');
+            bodyDiv.className = 'message-body';
+            bodyDiv.textContent = typeof body === 'object' ? JSON.stringify(body, null, 2) : body;
+            
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'message-time';
+            timeDiv.textContent = new Date().toLocaleTimeString('tr-TR');
+            
+            messageDiv.appendChild(headerDiv);
+            messageDiv.appendChild(bodyDiv);
+            messageDiv.appendChild(timeDiv);
+            
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function updateRoomsList() {
+            if (connectedRooms.size === 0) {
+                roomsList.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Henüz room\'a katılmadınız</div>';
+                return;
+            }
+
+            roomsList.innerHTML = '';
+            connectedRooms.forEach(roomId => {
+                const roomItem = document.createElement('div');
+                roomItem.className = 'room-item';
+                roomItem.innerHTML = `
+                    <span class="room-name">${roomId}</span>
+                    <span class="room-badge">Aktif</span>
+                `;
+                roomsList.appendChild(roomItem);
+            });
+        }
+
+        function connect() {
+            const url = wsUrlInput.value.trim();
+            if (!url) {
+                addMessage('error', 'Hata', 'WebSocket URL gerekli');
+                return;
+            }
+
+            ws = new WebSocket(url);
+
+            ws.onopen = () => {
+                updateStatus(true);
+                addMessage('success', 'Bağlantı', 'Sunucuya başarıyla bağlandı');
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    addMessage('system', 'Sunucu Mesajı', data);
+                } catch (error) {
+                    addMessage('system', 'Sunucu Mesajı', event.data);
+                }
+            };
+
+            ws.onclose = () => {
+                updateStatus(false);
+                connectedRooms.clear();
+                updateRoomsList();
+                addMessage('error', 'Bağlantı', 'Sunucu bağlantısı kesildi');
+            };
+
+            ws.onerror = (error) => {
+                addMessage('error', 'Hata', 'Bağlantı hatası oluştu');
+            };
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+        }
+
+        function sendPing() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ event: 'ping' }));
+                addMessage('system', 'Gönderilen', { event: 'ping' });
+            }
+        }
+
+        function joinRoom() {
+            const roomId = roomIdInput.value.trim();
+            if (!roomId) {
+                addMessage('error', 'Hata', 'Room ID gerekli');
+                return;
+            }
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ event: 'join-room', roomId }));
+                connectedRooms.add(roomId);
+                updateRoomsList();
+                addMessage('success', 'Room', `Room'a katıldınız: ${roomId}`);
+            }
+        }
+
+        function leaveRoom() {
+            const roomId = roomIdInput.value.trim();
+            if (!roomId) {
+                addMessage('error', 'Hata', 'Room ID gerekli');
+                return;
+            }
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ event: 'leave-room', roomId }));
+                connectedRooms.delete(roomId);
+                updateRoomsList();
+                addMessage('success', 'Room', `Room'dan ayrıldınız: ${roomId}`);
+            }
+        }
+
+        function sendMessage() {
+            const event = eventInput.value.trim();
+            const dataStr = dataInput.value.trim();
+            const roomId = messageRoomIdInput.value.trim();
+
+            if (!event) {
+                addMessage('error', 'Hata', 'Event gerekli');
+                return;
+            }
+
+            let data = {};
+            if (dataStr) {
+                try {
+                    data = JSON.parse(dataStr);
+                } catch (error) {
+                    addMessage('error', 'Hata', 'Geçersiz JSON formatı');
+                    return;
+                }
+            }
+
+            const message = { event, data };
+            if (roomId) {
+                message.roomId = roomId;
+            }
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify(message));
+                addMessage('system', 'Gönderilen', message);
+            }
+        }
+
+        connectBtn.addEventListener('click', connect);
+        disconnectBtn.addEventListener('click', disconnect);
+        pingBtn.addEventListener('click', sendPing);
+        joinRoomBtn.addEventListener('click', joinRoom);
+        leaveRoomBtn.addEventListener('click', leaveRoom);
+        sendMessageBtn.addEventListener('click', sendMessage);
+
+        wsUrlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') connect();
+        });
+
+        roomIdInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') joinRoom();
+        });
+
+        eventInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        dataInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
+</body>
+</html>
+

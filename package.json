@@ -1,0 +1,21 @@
+{
+  "name": "websocket-project",
+  "version": "1.0.0",
+  "description": "WebSocket sunucusu ve istemci projesi",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "websocket",
+    "realtime",
+    "socket"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.16.0"
+  }
+}
